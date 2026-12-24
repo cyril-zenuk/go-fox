@@ -1,0 +1,1 @@
+go-fox is a CLI app written in Go that lets you send your files to your cloud from the terminal without a GUI.
