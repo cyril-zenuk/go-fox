@@ -31,6 +31,6 @@ type Logger interface {
 
 // API represents the remote storage service.
 type API interface {
-	Ping() error
+	Ping(ctx context.Context) error
 	Upload(ctx context.Context, r io.Reader, name string) error
 }

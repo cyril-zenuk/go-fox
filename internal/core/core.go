@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"time"
 
 	"github.com/cyril-zenuk/go-fox/internal/ports"
 )
@@ -46,11 +47,15 @@ func New(api ports.API, archiver ports.Archiver, logger ports.Logger, walker por
 }
 
 // Run executes the main application flow: it checks the API connection,
-// walks the filesystem, archives the discovered paths, and opens the archive, and send your file to storage.
+// walks the filesystem, archives the discovered paths, opens the archive,
+// and uploads it to storage.
 func (c *coreService) Run(ctx context.Context) error {
 	c.logger.Info("core: service started")
 
-	if err := c.api.Ping(); err != nil {
+	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	err := c.api.Ping(pingCtx)
+	cancel()
+	if err != nil {
 		c.logger.Error("core: failed to connect to api", err)
 		return err
 	}
@@ -61,7 +66,7 @@ func (c *coreService) Run(ctx context.Context) error {
 		c.logger.Error("core: walker failed", err)
 		return err
 	}
-	//TODO if the folder is empty it is not an error, we shoud to use another stratage to handle this case
+	// TODO: an empty folder is not an error; we should use another strategy to handle this case.
 	if len(paths) < 1 {
 		c.logger.Info("core: the list is empty", paths)
 		return errors.New("core: the folder is empty")
@@ -88,7 +93,7 @@ func (c *coreService) Run(ctx context.Context) error {
 	defer archiveFile.Close()
 
 	if err = c.api.Upload(ctx, archiveFile, archiveFile.Name()); err != nil {
-		c.logger.Error("core: api is failed", err)
+		c.logger.Error("core: failed to upload archive", err)
 		return err
 	}
 
