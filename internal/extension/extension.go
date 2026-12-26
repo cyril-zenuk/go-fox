@@ -57,18 +57,27 @@ func CreateExtension(path, input string) error {
 		return err
 	}
 
+	if err := writeExtension(path, extensions); err != nil {
+		return fmt.Errorf("CreateExtension error -> %w", err)
+	}
+
+	return nil
+}
+
+// writeExtension writes the given extensions to path as JSON, creating or
+// truncating the file.
+func writeExtension(path string, ext map[string]bool) error {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
-		return fmt.Errorf("CreateExtension: failed to open or create file: %w", err)
+		return fmt.Errorf("writeExtension: failed to open or create file: %w", err)
 	}
 	defer file.Close()
 
 	encoder := json.NewEncoder(file)
-	if err := encoder.Encode(extensions); err != nil {
+	if err := encoder.Encode(ext); err != nil {
 
-		return fmt.Errorf("CreateExtension: failed to encode extensions: %w", err)
+		return fmt.Errorf("writeExtension: failed to encode extensions: %w", err)
 	}
-
 	return nil
 }
 
@@ -95,4 +104,19 @@ func GetExtension(path string) (map[string]bool, error) {
 	}
 
 	return extensions, nil
+}
+
+// RemoveByKey removes the given extension from the JSON file at path.
+func RemoveByKey(path string, nameExtension string) error {
+	extension, err := GetExtension(path)
+	if err != nil {
+		return err
+	}
+
+	delete(extension, nameExtension)
+	if err := writeExtension(path, extension); err != nil {
+		return fmt.Errorf("RemoveByKey error -> %w", err)
+	}
+	return nil
+
 }

@@ -232,3 +232,59 @@ func TestGetExtension(t *testing.T) {
 		assert.ErrorContains(t, err, "not a valid extension")
 	})
 }
+
+func TestRemoveByKey(t *testing.T) {
+	t.Run("removes existing extension and keeps others", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "extensions.json")
+		require.NoError(t, os.WriteFile(path, []byte(`{".json":true,".exe":true,".txt":true}`), 0o600))
+
+		err := RemoveByKey(path, ".exe")
+		require.NoError(t, err)
+
+		extensions, err := GetExtension(path)
+		require.NoError(t, err)
+		assert.Equal(t, map[string]bool{
+			".json": true,
+			".txt":  true,
+		}, extensions)
+	})
+
+	t.Run("missing key is a no-op", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "extensions.json")
+		require.NoError(t, os.WriteFile(path, []byte(`{".json":true}`), 0o600))
+
+		err := RemoveByKey(path, ".exe")
+		require.NoError(t, err)
+
+		extensions, err := GetExtension(path)
+		require.NoError(t, err)
+		assert.Equal(t, map[string]bool{".json": true}, extensions)
+	})
+
+	t.Run("missing file error is wrapped", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "missing.json")
+
+		err := RemoveByKey(path, ".json")
+		require.Error(t, err)
+		assert.ErrorIs(t, err, os.ErrNotExist)
+		assert.ErrorContains(t, err, "GetExtension")
+	})
+
+	t.Run("invalid JSON error is wrapped", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "extensions.json")
+		require.NoError(t, os.WriteFile(path, []byte("{not json"), 0o600))
+
+		err := RemoveByKey(path, ".json")
+		require.Error(t, err)
+		assert.ErrorContains(t, err, "GetExtension")
+	})
+
+	t.Run("invalid extension key in file error is wrapped", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "extensions.json")
+		require.NoError(t, os.WriteFile(path, []byte(`{"json":true}`), 0o600))
+
+		err := RemoveByKey(path, ".json")
+		require.Error(t, err)
+		assert.ErrorContains(t, err, "not a valid extension")
+	})
+}
