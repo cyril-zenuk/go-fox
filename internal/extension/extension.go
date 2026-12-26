@@ -26,7 +26,7 @@ func isValidExtension(ext string) bool {
 // cutExtension parses a space-separated list of file extensions in input and
 // returns them as a set. It returns an error if the input is empty, contains
 // commas, or has an item that is not a valid extension.
-func cutExtension(input string) (map[string]bool, error) {
+func CutExtension(input string) (map[string]bool, error) {
 	items := strings.Fields(input)
 	if len(items) == 0 {
 		return nil, errors.New("cutExtension error: the user input is empty")
@@ -52,7 +52,7 @@ func cutExtension(input string) (map[string]bool, error) {
 // CreateExtension creates or truncates the file at path and writes the
 // validated set of file extensions from input to it as JSON.
 func CreateExtension(path, input string) error {
-	extensions, err := cutExtension(strings.TrimSpace(input))
+	extensions, err := CutExtension(strings.TrimSpace(input))
 	if err != nil {
 		return err
 	}
