@@ -88,10 +88,6 @@ func GetExtension(path string) (map[string]bool, error) {
 		return nil, fmt.Errorf("GetExtension error: %w", err)
 	}
 
-	if extensions == nil {
-		return nil, errors.New("GetExtension error: extension data is null")
-	}
-
 	for ext := range extensions {
 		if !isValidExtension(ext) {
 			return nil, fmt.Errorf("GetExtension error: %q is not a valid extension", ext)

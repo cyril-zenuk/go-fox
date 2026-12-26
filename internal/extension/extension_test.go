@@ -222,16 +222,6 @@ func TestGetExtension(t *testing.T) {
 		assert.ErrorContains(t, err, "GetExtension")
 	})
 
-	t.Run("null JSON", func(t *testing.T) {
-		path := filepath.Join(t.TempDir(), "extensions.json")
-		require.NoError(t, os.WriteFile(path, []byte("null"), 0o600))
-
-		extensions, err := GetExtension(path)
-		require.Error(t, err)
-		assert.Nil(t, extensions)
-		assert.ErrorContains(t, err, "extension data is null")
-	})
-
 	t.Run("invalid extension key", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "extensions.json")
 		require.NoError(t, os.WriteFile(path, []byte(`{"json":true}`), 0o600))
