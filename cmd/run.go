@@ -1,39 +1,62 @@
 /*
 Copyright © 2026 Kirill Zenuk <wishpersofthedev@gmail.com>
 */
+
 package cmd
 
 import (
+	"context"
+	"errors"
 	"fmt"
 
+	"github.com/cyril-zenuk/go-fox/internal/app"
+	"github.com/cyril-zenuk/go-fox/internal/config"
 	"github.com/spf13/cobra"
 )
 
-// runCmd represents the run command
-var runCmd = &cobra.Command{
-	Use:   "run",
-	Short: "A brief description of your command",
-	Long: `A longer description that spans multiple lines and likely contains examples
-and usage of using your command. For example:
-
-Cobra is a CLI library for Go that empowers applications.
-This application is a tool to generate the needed files
-to quickly create a Cobra application.`,
-	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println("run called")
-	},
+type application interface {
+	Run(ctx context.Context) error
+	Close() error
 }
 
-func init() {
-	rootCmd.AddCommand(runCmd)
+type appFactory func(cfg config.Config) (application, error)
 
-	// Here you will define your flags and configuration settings.
+func defaultAppFactory(cfg config.Config) (application, error) {
+	return app.New(cfg)
+}
 
-	// Cobra supports Persistent Flags which will work for this command
-	// and all subcommands, e.g.:
-	// runCmd.PersistentFlags().String("foo", "", "A help for foo")
+func newRunCmd(factory appFactory) *cobra.Command {
+	return &cobra.Command{
+		Use:   "run",
+		Short: "Archive source files and upload them to Google Drive",
+		Long: `Loads the application configuration, collects source files, creates a ZIP
+archive, and uploads it to Google Drive.`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			configPath, err := resolveConfigPath(cmd)
+			if err != nil {
+				return fmt.Errorf("run: %w", err)
+			}
 
-	// Cobra supports local flags which will only run when this command
-	// is called directly, e.g.:
-	// runCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
+			cfg, err := config.Load(configPath)
+			if err != nil {
+				return fmt.Errorf("run: %w", err)
+			}
+
+			application, err := factory(cfg)
+			if err != nil {
+				return fmt.Errorf("run: %w", err)
+			}
+
+			runErr := application.Run(cmd.Context())
+			closeErr := application.Close()
+
+			if runErr != nil || closeErr != nil {
+				return fmt.Errorf("run: %w", errors.Join(runErr, closeErr))
+			}
+
+			fmt.Fprintln(cmd.OutOrStdout(), "Archive uploaded successfully.")
+			return nil
+		},
+	}
 }

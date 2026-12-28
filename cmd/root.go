@@ -1,46 +1,78 @@
 /*
 Copyright © 2026 Kirill Zenuk <wishpersofthedev@gmail.com>
 */
+
+// Package cmd implements the go-fox command-line interface.
 package cmd
 
 import (
+	"context"
+	"fmt"
 	"os"
+	"os/signal"
+	"strings"
+	"syscall"
 
+	"github.com/cyril-zenuk/go-fox/internal/config"
 	"github.com/spf13/cobra"
 )
 
-// rootCmd represents the base command when called without any subcommands
-var rootCmd = &cobra.Command{
-	Use:   "go-fox",
-	Short: "A brief description of your application",
-	Long: `A longer description that spans multiple lines and likely contains
-examples and usage of using your application. For example:
+const configFlag = "config"
 
-Cobra is a CLI library for Go that empowers applications.
-This application is a tool to generate the needed files
-to quickly create a Cobra application.`,
-	// Uncomment the following line if your bare application
-	// has an action associated with it:
-	// Run: func(cmd *cobra.Command, args []string) { },
+// Version is the application version. It can be overridden at build time with
+// -ldflags "-X github.com/cyril-zenuk/go-fox/cmd.Version=<version>".
+var Version = "dev"
+
+func newRootCmd() *cobra.Command {
+	return newRootCmdWithFactory(defaultAppFactory)
 }
 
-// Execute adds all child commands to the root command and sets flags appropriately.
-// This is called by main.main(). It only needs to happen once to the rootCmd.
+func newRootCmdWithFactory(factory appFactory) *cobra.Command {
+	root := &cobra.Command{
+		Use:          "go-fox",
+		Short:        "Archive files and upload them to Google Drive",
+		Long:         "go-fox archives selected files from a source directory and uploads the resulting ZIP archive to Google Drive.",
+		Version:      Version,
+		SilenceUsage: true,
+	}
+
+	root.PersistentFlags().String(
+		configFlag,
+		"",
+		"path to configuration file (default ~/.go-fox/config.yaml or $GO_FOX_CONFIG)",
+	)
+
+	root.AddCommand(newRunCmd(factory))
+	root.AddCommand(newLogCmd())
+	root.AddCommand(newSettingsCmd())
+
+	return root
+}
+
+// Execute runs the root command and exits with a non-zero status on error.
 func Execute() {
-	err := rootCmd.Execute()
-	if err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	if err := newRootCmd().ExecuteContext(ctx); err != nil {
 		os.Exit(1)
 	}
 }
 
-func init() {
-	// Here you will define your flags and configuration settings.
-	// Cobra supports persistent flags, which, if defined here,
-	// will be global for your application.
+func resolveConfigPath(cmd *cobra.Command) (string, error) {
+	root := cmd.Root()
+	if root.PersistentFlags().Lookup(configFlag) == nil {
+		return config.DefaultPath()
+	}
 
-	// rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "config file (default is $HOME/.go-fox.yaml)")
+	path, err := root.PersistentFlags().GetString(configFlag)
+	if err != nil {
+		return "", fmt.Errorf("failed to read --%s flag: %w", configFlag, err)
+	}
 
-	// Cobra also supports local flags, which will only run
-	// when this action is called directly.
-	rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
+	if strings.TrimSpace(path) == "" {
+		return config.DefaultPath()
+	}
+
+	return path, nil
 }
