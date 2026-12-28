@@ -11,7 +11,10 @@ jobs:
               with: 
                 go-version-file: "go.mod"
             - run: go test ./...
-        
+            - run: go vet ./...
+            - run: test -z "$(gofmt -l .)"
+            - run: go build ./...
+
     race:
         runs-on: ubuntu-latest
         steps:
@@ -19,7 +22,7 @@ jobs:
             - uses: actions/setup-go@v5
               with:
                 go-version-file: "go.mod"
-            - run: go test -race ./...
+            - run: go test -race -count=1 ./...
             
              
 
