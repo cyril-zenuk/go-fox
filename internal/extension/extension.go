@@ -23,24 +23,24 @@ func isValidExtension(ext string) bool {
 		!strings.Contains(ext, "..")
 }
 
-// cutExtension parses a space-separated list of file extensions in input and
+// CutExtension parses a space-separated list of file extensions in input and
 // returns them as a set. It returns an error if the input is empty, contains
 // commas, or has an item that is not a valid extension.
 func CutExtension(input string) (map[string]bool, error) {
 	items := strings.Fields(input)
 	if len(items) == 0 {
-		return nil, errors.New("cutExtension error: the user input is empty")
+		return nil, errors.New("CutExtension error: the user input is empty")
 	}
 
 	if strings.Contains(input, ",") {
-		return nil, errors.New("cutExtension error: invalid format, use spaces instead of commas, e.g. .json .exe .txt")
+		return nil, errors.New("CutExtension error: invalid format, use spaces instead of commas, e.g. .json .exe .txt")
 	}
 
 	extensions := make(map[string]bool, len(items))
 
 	for _, v := range items {
 		if !isValidExtension(v) {
-			return nil, fmt.Errorf("cutExtension error: %q is not a valid extension", v)
+			return nil, fmt.Errorf("CutExtension error: %q is not a valid extension", v)
 		}
 
 		extensions[v] = true
@@ -75,7 +75,6 @@ func writeExtension(path string, ext map[string]bool) error {
 
 	encoder := json.NewEncoder(file)
 	if err := encoder.Encode(ext); err != nil {
-
 		return fmt.Errorf("writeExtension: failed to encode extensions: %w", err)
 	}
 	return nil
@@ -118,5 +117,16 @@ func RemoveByKey(path string, nameExtension string) error {
 		return fmt.Errorf("RemoveByKey error -> %w", err)
 	}
 	return nil
+}
 
+// IsExcluded reports whether name has any extension present in extensions.
+// It checks every suffix starting at a dot, so compound extensions like
+// ".tar.gz" are matched as well as simple ones like ".gz".
+func IsExcluded(name string, extensions map[string]bool) bool {
+	for i := 0; i < len(name); i++ {
+		if name[i] == '.' && extensions[name[i:]] {
+			return true
+		}
+	}
+	return false
 }

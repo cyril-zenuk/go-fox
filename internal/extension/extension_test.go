@@ -288,3 +288,91 @@ func TestRemoveByKey(t *testing.T) {
 		assert.ErrorContains(t, err, "not a valid extension")
 	})
 }
+
+func TestIsExcluded(t *testing.T) {
+	tests := []struct {
+		name       string
+		fileName   string
+		extensions map[string]bool
+		want       bool
+	}{
+		{
+			name:       "simple extension matches",
+			fileName:   "file.json",
+			extensions: map[string]bool{".json": true},
+			want:       true,
+		},
+		{
+			name:       "simple extension does not match other extension",
+			fileName:   "file.txt",
+			extensions: map[string]bool{".json": true},
+			want:       false,
+		},
+		{
+			name:       "file without extension",
+			fileName:   "README",
+			extensions: map[string]bool{".json": true},
+			want:       false,
+		},
+		{
+			name:       "file with multiple dots matches last extension",
+			fileName:   "foo.bar.json",
+			extensions: map[string]bool{".json": true},
+			want:       true,
+		},
+		{
+			name:       "file with multiple dots does not match incomplete suffix",
+			fileName:   "archive.tar.gz",
+			extensions: map[string]bool{".tar": true},
+			want:       false,
+		},
+		{
+			name:       "compound extension matches",
+			fileName:   "archive.tar.gz",
+			extensions: map[string]bool{".tar.gz": true},
+			want:       true,
+		},
+		{
+			name:       "last extension matches for compound file",
+			fileName:   "archive.tar.gz",
+			extensions: map[string]bool{".gz": true},
+			want:       true,
+		},
+		{
+			name:       "dotfile matches",
+			fileName:   ".gitignore",
+			extensions: map[string]bool{".gitignore": true},
+			want:       true,
+		},
+		{
+			name:       "similar suffix does not match",
+			fileName:   "file.notjson",
+			extensions: map[string]bool{".json": true},
+			want:       false,
+		},
+		{
+			name:       "extension in the middle does not match",
+			fileName:   "file.json.bak",
+			extensions: map[string]bool{".json": true},
+			want:       false,
+		},
+		{
+			name:       "empty extensions map",
+			fileName:   "file.json",
+			extensions: map[string]bool{},
+			want:       false,
+		},
+		{
+			name:       "nil extensions map",
+			fileName:   "file.json",
+			extensions: nil,
+			want:       false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, IsExcluded(tt.fileName, tt.extensions))
+		})
+	}
+}
