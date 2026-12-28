@@ -2,6 +2,12 @@
 
 `go-fox` is a CLI app written in Go that archives files from a selected directory and uploads the resulting ZIP archive to Google Drive.
 
+## Status
+
+The application is fully wired and ready to build: the CLI commands, YAML configuration, logger, filesystem walker, concurrent ZIP archiver, Google Drive API client, and core workflow are connected.
+
+To upload to Google Drive, you must provide your own Google Cloud OAuth desktop credentials and complete the OAuth authorization on the first run. Without valid credentials, `go-fox run` exits with an error before archiving and uploading. After a successful upload, the generated archive remains in `archive_dir`.
+
 ## Features
 
 - Loads all paths and archive settings from a single YAML configuration file.
@@ -52,7 +58,12 @@ go-fox settings init
 
 This creates `~/.go-fox/config.yaml` and `~/.go-fox/extensions.json`.
 
-3. Edit the configuration file and set `source_dir` to the folder you want to archive.
+3. Edit `~/.go-fox/config.yaml`. `source_dir` defaults to the working directory where `settings init` was run, so make sure it points to the folder you want to archive. You can inspect the effective paths with:
+
+```bash
+go-fox settings show
+```
+
 4. Optionally exclude file extensions:
 
 ```bash
@@ -65,7 +76,7 @@ go-fox settings extensions .json .exe .tar.gz
 go-fox run
 ```
 
-On the first run, `go-fox` prints an authorization URL, asks for the OAuth code, and saves the resulting token to `token_file` for future runs.
+On the first run, `go-fox` prints an authorization URL, asks for the OAuth code, and saves the resulting token to `token_file` for future runs. If a run fails, inspect the log with `go-fox log`.
 
 ## Configuration
 
@@ -142,6 +153,12 @@ go test ./... -race -count=1
 go vet ./...
 gofmt -l .
 go build ./...
+```
+
+Cross-compilation example:
+
+```bash
+GOOS=windows GOARCH=amd64 go build -o go-fox.exe .
 ```
 
 ## License
